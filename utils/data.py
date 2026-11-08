@@ -15,6 +15,8 @@ def import_dataset(file_name: str) -> np.array:
     """
     Uses SciPy library to read the mnist.mat file, in the same directory.
     Also automatically converts MATLAB data into NumPy arrays.
+
+    Parameter: Name of .mat file in the same directory as Jupyter notebook where function is called.
     """
     import scipy.io
     A = scipy.io.loadmat(file_name)
@@ -22,12 +24,10 @@ def import_dataset(file_name: str) -> np.array:
 
 def normalize(array: np.array) -> np.array:
     """
-    Normalizes data values from [0, 255] to [0,1] ranges
+    Normalizes data values from [0, 255] to [0,1] ranges using Min-Max Normalization formula
+    
+    Parameter: NumPy array of [n samples, 784]
     """
-    pass
-
-if __name__ == "__main__":
-    FILE_NAME = "mnist.mat"
-    A = import_dataset(FILE_NAME)
-    A_normalized = normalize(A)
-    np.save("normalized_mnist", A) # Saves normalized data as a .npy file
+    A_flattened = array.flatten() # Flattens array to one vector
+    A_normalized = (A_flattened - A_flattened.min()) / (A_flattened.max() - A_flattened.min()) # Min-Max normalize
+    return A_normalized.reshape(array.shape) # Return array with original shape but normalized values
