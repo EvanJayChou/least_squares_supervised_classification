@@ -1,9 +1,24 @@
+"""
+metrics.py
+
+Declares error rate anad confusion matrix functions using given y_pred and y_actual NumPy arrays
+
+Credit: Evan Chou, ECE 174 FA26
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+def error(y_pred: np.ndarray, y_actual: np.ndarray) -> int:
+    """Number of misclassified samples (count of y_pred != y_actual)."""
+    y_pred = np.asarray(y_pred).reshape(-1)
+    y_actual = np.asarray(y_actual).reshape(-1)
+    return int(np.sum(y_pred != y_actual))
+
 def error_rate(y_pred: np.ndarray, y_actual: np.ndarray) -> float:
-    return np.mean(y_pred != y_actual)
+    """Fraction of misclassified samples (error count / total samples)."""
+    return error(y_pred, y_actual) / np.asarray(y_actual).size
 
 def confusion_matrix(y_pred: np.ndarray, y_actual: np.ndarray) -> None:
     y_actual = y_actual.reshape(-1)

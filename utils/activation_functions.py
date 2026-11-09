@@ -1,3 +1,11 @@
+"""
+activation_functions.py
+
+Declares multiple nonlinear mappings and functions for feature maps.
+
+Credit: Evan Chou, ECE 174 FA26
+"""
+
 import numpy as np
 
 def identity(x: np.ndarray) -> np.ndarray:
