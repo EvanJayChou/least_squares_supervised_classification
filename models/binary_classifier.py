@@ -10,49 +10,27 @@ binary_classifier.py
 Credit: Evan Chou, ECE 174 FA26
 """
 
+from typing import Callable, Optional
 import numpy as np
+from activation_functions import identity
 
 class Binary_Classifier:
     def __init__(self):
         self.weights = None
+        self.activation = identity
         self.is_trained = False
 
-    # NOTE: Unused function from 1st code iteration - Use pseudoinverse now
-    def _solve(self, A: np.ndarray, b: np.ndarray) -> np.ndarray:
-        """
-        Solving Ax = B using Gaussian elimination by partial pivoting.
-            Source: MIT
-        """
-        n = len(b) # Number of equations/unknowns
-        augmented_matrix = np.column_stack((A, b))
-
-        # Forward Elimination
-        for i in range(n):
-            pivot = i + np.argmax(np.abs(augmented_matrix[i:, i])) # Find the largest absolute value in the 1st column during each loop
-            augmented_matrix[[i, pivot]] = augmented_matrix[[pivot, i]] # Swap the rows
-
-            # Check pivot before proceeding
-            if np.isclose(augmented_matrix[i,i], 0):
-                raise ValueError(f"Zero pivot at column {i}")
-
-            # Eliminating/subtracting values under the pivot
-            for j in range(i + 1, n):
-                factor = augmented_matrix[j, i] / augmented_matrix[i, i] 
-                augmented_matrix[j, i:] -= factor * augmented_matrix[i, i:] 
-
-        # Back substitution
-        x = np.zeros(n) # Initialize x vector
-
-        # Solving for the x vector values
-        for i in range(n - 1, -1, -1):
-            x[i] = (augmented_matrix[i, -1] - augmented_matrix[i, i+1:n] @ x[i+1:n]) / augmented_matrix[i,i]
-
-        return x
-
-    def train(self, X: np.ndarray, y: np.ndarray) -> None:
+    def train(self, X: np.ndarray, y: np.ndarray, activation: Optional[Callable] = None) -> None:
         """
         Training and saving the weights of the model after solving.
+
+        activation: function from utils/activation_functions.py applied element-wise to the features before fitting (defaults to identity).
         """
+
+        # Default to identity, and save the activation so predict() reuses the same one
+        self.activation = activation if activation is not None else identity
+        X = self.activation(X)
+
         # Stacking a column of 1s onto the 60k x 784 matrix = 60k x 785 matrix
         X_bar = np.column_stack((X, np.ones(X.shape[0])))
         y = y.reshape(-1).astype(float) # Flatten y into a 1D array/vector
@@ -61,14 +39,27 @@ class Binary_Classifier:
         A = X_bar.T @ X_bar
         b = X_bar.T @ y
 
-        # self.weights = self._solve(A, b) Commented out because of the ValueError, so proceed to use pseudoinverse
         self.weights = np.linalg.pinv(X_bar) @ y # w = X^+ @ y 
+        self.is_trained = True
+
+    def train_from_pinv(self, X_bar_pinv: np.ndarray, y: np.ndarray, activation: Optional[Callable] = None) -> None:
+        """
+        Same as train(), but reuses an already computed pseudoinverse of X_bar (features with the column of 1s).
+        Used by the One vs. All classifier, where all 10 classifiers share the same X_bar and only y changes.
+        """
+        self.activation = activation if activation is not None else identity
+        y = y.reshape(-1).astype(float) # Flatten y into a 1D array/vector
+
+        self.weights = X_bar_pinv @ y # w = X^+ @ y
         self.is_trained = True
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         if not self.is_trained:
             raise ValueError("Classifier not trained yet.")
         
+        # Apply the same activation used during training
+        X = self.activation(X)
+
         # Stack column of 1s onto the 10k x 784 matrix = 10k x 785 matrix 
         X_bar = np.column_stack((X, np.ones(X.shape[0]))) 
 
